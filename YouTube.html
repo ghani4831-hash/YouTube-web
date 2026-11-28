@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+    <title>GHANI X HACKER Multi Player</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        /* ----- reset & base ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0b0e14;
+            min-height: 100vh;
+            color: #e8edf5;
+            padding: 16px 12px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ----- animated background objects ----- */
+        .bg-objects {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: 0.25;
+            animation: orbFloat 18s ease-in-out infinite alternate;
+        }
+
+        .bg-orb:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            background: #6c5ce7;
+            top: -100px;
+            left: -100px;
+            animation-duration: 22s;
+            animation-delay: -2s;
+        }
+
+        .bg-orb:nth-child(2) {
+            width: 350px;
+            height: 350px;
+            background: #00b894;
+            bottom: -80px;
+            right: -80px;
+            animation-duration: 20s;
+            animation-delay: -5s;
+        }
+
+        .bg-orb:nth-child(3) {
+            width: 250px;
+            height: 250px;
+            background: #fdcb6e;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-duration: 25s;
+            animation-delay: -8s;
+        }
+
+        .bg-orb:nth-child(4) {
+            width: 300px;
+            height: 300px;
+            background: #e17055;
+            top: 20%;
+            right: -50px;
+            animation-duration: 19s;
+            animation-delay: -3s;
+        }
+
+        .bg-orb:nth-child(5) {
+            width: 200px;
+            height: 200px;
+            background: #74b9ff;
+            bottom: 30%;
+            left: -50px;
+            animation-duration: 23s;
+            animation-delay: -7s;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            25% { transform: translate(60px, -40px) scale(1.1) rotate(5deg); }
+            50% { transform: translate(-30px, 60px) scale(0.9) rotate(-3deg); }
+            75% { transform: translate(40px, 30px) scale(1.05) rotate(4deg); }
+            100% { transform: translate(-50px, -50px) scale(1) rotate(-2deg); }
+        }
+
+        /* floating particles */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            animation: particleDrift 15s linear infinite;
+        }
+
+        .particle:nth-child(6) { left: 10%; animation-duration: 18s; width: 6px; height: 6px; }
+        .particle:nth-child(7) { left: 25%; animation-duration: 22s; width: 3px; height: 3px; }
+        .particle:nth-child(8) { left: 45%; animation-duration: 16s; width: 5px; height: 5px; }
+        .particle:nth-child(9) { left: 65%; animation-duration: 20s; width: 4px; height: 4px; }
+        .particle:nth-child(10) { left: 85%; animation-duration: 24s; width: 3px; height: 3px; }
+        .particle:nth-child(11) { left: 15%; animation-duration: 19s; width: 7px; height: 7px; top: 60%; }
+        .particle:nth-child(12) { left: 55%; animation-duration: 21s; width: 4px; height: 4px; top: 70%; }
+        .particle:nth-child(13) { left: 75%; animation-duration: 17s; width: 5px; height: 5px; top: 40%; }
+        .particle:nth-child(14) { left: 35%; animation-duration: 23s; width: 3px; height: 3px; top: 30%; }
+        .particle:nth-child(15) { left: 95%; animation-duration: 20s; width: 6px; height: 6px; top: 80%; }
+
+        @keyframes particleDrift {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* ----- app wrapper ----- */
+        .app-wrapper {
+            max-width: 1440px;
+            width: 100%;
+            background: rgba(11, 14, 20, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 32px;
+            padding: 24px 20px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+
+        /* ----- header ----- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .header-left .brand {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.6rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #74b9ff, #a29bfe, #fd79a8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+        }
+
+        .header-left .sub {
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 14px;
+            border-radius: 100px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* ----- control panel ----- */
+        .control-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 24px;
+            padding: 20px 22px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .control-panel:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .input-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .input-row label {
+            font-weight: 500;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .url-input-wrap {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 3px 3px 3px 20px;
+            transition: all 0.3s ease;
+        }
+
+        .url-input-wrap:focus-within {
+            border-color: rgba(116, 185, 255, 0.4);
+            box-shadow: 0 0 0 4px rgba(116, 185, 255, 0.06);
+        }
+
+        .url-input-wrap input {
+            flex: 1;
+            border: none;
+            padding: 12px 8px 12px 0;
+            font-size: 0.9rem;
+            font-weight: 400;
+            background: transparent;
+            color: #e8edf5;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            min-width: 80px;
+        }
+
+        .url-input-wrap input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+            font-weight: 300;
+        }
+
+        .url-input-wrap .action-btn {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 16px rgba(108, 92, 231, 0.2);
+        }
+
+        .url-input-wrap .action-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 28px rgba(108, 92, 231, 0.35);
+        }
+
+        .url-input-wrap .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* count section */
+        .count-section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 16px;
+        }
+
+        .count-section .label-wrap {
+            font-weight: 500;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .count-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1 1 auto;
+            justify-content: flex-start;
+        }
+
+        .count-btn {
+            min-width: 38px;
+            height: 38px;
+            padding: 0 10px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            font-weight: 500;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .count-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .count-btn.active {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border-color: #6c5ce7;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(108, 92, 231, 0.25);
+        }
+
+        /* video controls */
+        .video-controls {
+            display: none;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .video-controls.show {
+            display: flex;
+        }
+
+        .ctrl-btn {
+            padding: 10px 22px;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+            font-weight: 500;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .ctrl-btn.play-all {
+            background: rgba(0, 184, 148, 0.15);
+            border-color: rgba(0, 184, 148, 0.2);
+            color: #00b894;
+        }
+
+        .ctrl-btn.play-all:hover {
+            background: rgba(0, 184, 148, 0.25);
+            box-shadow: 0 4px 20px rgba(0, 184, 148, 0.15);
+        }
+
+        .ctrl-btn.stop-all {
+            background: rgba(225, 112, 85, 0.12);
+            border-color: rgba(225, 112, 85, 0.15);
+            color: #e17055;
+        }
+
+        .ctrl-btn.stop-all:hover {
+            background: rgba(225, 112, 85, 0.2);
+            box-shadow: 0 4px 20px rgba(225, 112, 85, 0.12);
+        }
+
+        /* ----- video grid ----- */
+        .video-grid {
+            display: grid;
+            gap: 14px;
+            margin: 20px 0 18px;
+            transition: all 0.4s ease;
+        }
+
+        .video-grid:empty {
+            display: none;
+        }
+
+        .video-container {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .video-container:hover {
+            transform: translateY(-4px) scale(1.01);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .video-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* ----- footer ----- */
+        .footer {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .powered-by {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 0.5px;
+            font-weight: 400;
+        }
+
+        .powered-by strong {
+            font-weight: 600;
+            background: linear-gradient(135deg, #74b9ff, #a29bfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .whatsapp-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #25D366;
+            padding: 12px 32px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #fff;
+            text-decoration: none;
+            border: 2px solid #1ebe5c;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 24px rgba(37, 211, 102, 0.2);
+            animation: glowPulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 4px 24px rgba(37, 211, 102, 0.2), 0 0 0 0 rgba(37, 211, 102, 0.1); }
+            50% { box-shadow: 0 4px 36px rgba(37, 211, 102, 0.4), 0 0 30px 8px rgba(37, 211, 102, 0.05); }
+        }
+
+        .whatsapp-link:hover {
+            background: #1ebe5c;
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 48px rgba(37, 211, 102, 0.4);
+        }
+
+        .whatsapp-link:active {
+            transform: scale(0.96);
+        }
+
+        .footer-brand {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.2);
+            letter-spacing: 0.5px;
+        }
+
+        /* error */
+        .error-message {
+            background: rgba(225, 112, 85, 0.1);
+            border-left: 3px solid #e17055;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: #e17055;
+            display: none;
+            margin: 8px 0 0;
+            font-weight: 450;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .loading-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 50px 20px;
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 400;
+            gap: 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 32px;
+            border: 1px dashed rgba(255, 255, 255, 0.06);
+        }
+
+        .loading-placeholder .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(255, 255, 255, 0.06);
+            border-top: 3px solid #a29bfe;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ----- responsive grid ----- */
+        .video-grid.grid-4 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-6 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-8 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-10 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-12 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-14 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-16 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-18 { grid-template-columns: repeat(2, 1fr); }
+        .video-grid.grid-20 { grid-template-columns: repeat(2, 1fr); }
+
+        @media (min-width: 480px) {
+            .app-wrapper { padding: 28px 24px 24px; }
+            .header-left .brand { font-size: 1.8rem; }
+        }
+
+        @media (min-width: 640px) {
+            .video-grid.grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .video-grid.grid-6 { grid-template-columns: repeat(3, 1fr); }
+            .video-grid.grid-8 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-10 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-12 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-14 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-16 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-18 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-20 { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (min-width: 1024px) {
+            .video-grid.grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .video-grid.grid-6 { grid-template-columns: repeat(3, 1fr); }
+            .video-grid.grid-8 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-10 { grid-template-columns: repeat(5, 1fr); }
+            .video-grid.grid-12 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-14 { grid-template-columns: repeat(5, 1fr); }
+            .video-grid.grid-16 { grid-template-columns: repeat(4, 1fr); }
+            .video-grid.grid-18 { grid-template-columns: repeat(6, 1fr); }
+            .video-grid.grid-20 { grid-template-columns: repeat(5, 1fr); }
+        }
+
+        @media (max-width: 420px) {
+            .app-wrapper { padding: 14px 10px; border-radius: 24px; }
+            .control-panel { padding: 14px; }
+            .header-left .brand { font-size: 1.2rem; }
+            .url-input-wrap { flex-wrap: wrap; background: transparent; padding: 0; border: none; }
+            .url-input-wrap input { background: rgba(255, 255, 255, 0.04); border-radius: 60px; padding: 12px 16px; border: 1px solid rgba(255, 255, 255, 0.06); width: 100%; }
+            .url-input-wrap .action-btn { width: 100%; justify-content: center; margin-top: 6px; padding: 10px; }
+            .count-btn { min-width: 34px; height: 34px; font-size: 0.7rem; padding: 0 6px; }
+            .whatsapp-link { padding: 10px 20px; font-size: 0.8rem; }
+        }
+
+        /* entry animations */
+        .app-wrapper {
+            animation: fadeSlide 0.7s ease-out;
+        }
+
+        @keyframes fadeSlide {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .video-container {
+            animation: containerIn 0.5s ease-out both;
+        }
+
+        .video-container:nth-child(1) { animation-delay: 0.03s; }
+        .video-container:nth-child(2) { animation-delay: 0.06s; }
+        .video-container:nth-child(3) { animation-delay: 0.09s; }
+        .video-container:nth-child(4) { animation-delay: 0.12s; }
+        .video-container:nth-child(5) { animation-delay: 0.15s; }
+        .video-container:nth-child(6) { animation-delay: 0.18s; }
+        .video-container:nth-child(7) { animation-delay: 0.21s; }
+        .video-container:nth-child(8) { animation-delay: 0.24s; }
+        .video-container:nth-child(9) { animation-delay: 0.27s; }
+        .video-container:nth-child(10) { animation-delay: 0.30s; }
+        .video-container:nth-child(11) { animation-delay: 0.33s; }
+        .video-container:nth-child(12) { animation-delay: 0.36s; }
+        .video-container:nth-child(13) { animation-delay: 0.39s; }
+        .video-container:nth-child(14) { animation-delay: 0.42s; }
+        .video-container:nth-child(15) { animation-delay: 0.45s; }
+        .video-container:nth-child(16) { animation-delay: 0.48s; }
+        .video-container:nth-child(17) { animation-delay: 0.51s; }
+        .video-container:nth-child(18) { animation-delay: 0.54s; }
+        .video-container:nth-child(19) { animation-delay: 0.57s; }
+        .video-container:nth-child(20) { animation-delay: 0.60s; }
+
+        @keyframes containerIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- animated background -->
+    <div class="bg-objects">
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <div class="app-wrapper">
+
+        <!-- header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="brand">🌹 GHANI PAK</div>
+                <div class="sub">multi‑stream player</div>
+            </div>
+            <div class="header-right">
+                <span class="badge">v2.0</span>
+            </div>
+        </header>
+
+        <!-- control panel -->
+        <div class="control-panel">
+            <div class="input-row">
+                <label><span>🔗</span> youtube link</label>
+                <div class="url-input-wrap">
+                    <input type="text" id="youtube-url" placeholder="https://www.youtube.com/watch?v=..." />
+                    <button id="start-playing" class="action-btn">▶ load</button>
+                </div>
+                <div id="error-message" class="error-message"></div>
+            </div>
+
+            <div class="count-section">
+                <div class="label-wrap"><span>▦</span> players</div>
+                <div class="count-buttons" id="count-btn-group">
+                    <button class="count-btn active" data-count="4">4</button>
+                    <button class="count-btn" data-count="6">6</button>
+                    <button class="count-btn" data-count="8">8</button>
+                    <button class="count-btn" data-count="10">10</button>
+                    <button class="count-btn" data-count="12">12</button>
+                    <button class="count-btn" data-count="14">14</button>
+                    <button class="count-btn" data-count="16">16</button>
+                    <button class="count-btn" data-count="18">18</button>
+                    <button class="count-btn" data-count="20">20</button>
+                </div>
+            </div>
+
+            <div id="video-controls" class="video-controls">
+                <button id="play-all" class="ctrl-btn play-all">▶ play all</button>
+                <button id="stop-all" class="ctrl-btn stop-all">⏹ stop all</button>
+            </div>
+        </div>
+
+        <!-- video grid -->
+        <div id="video-grid" class="video-grid"></div>
+
+        <!-- footer -->
+        <footer class="footer">
+            <div class="powered-by">⚡ powered by <strong>TEAM ABDULLAH</strong></div>
+            <a href="https://whatsapp.com/channel/0029VbD6jwtEquiN0lWeLg2W" target="_blank" class="whatsapp-link">
+                <span>📲</span> Join WhatsApp Channel
+            </a>
+            <div class="footer-brand">🛡GHANI  Multi Player</div>
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            let selectedCount = 4;
+            let videoIframes = [];
+
+            const gridEl = document.getElementById('video-grid');
+            const urlInput = document.getElementById('youtube-url');
+            const startBtn = document.getElementById('start-playing');
+            const errorEl = document.getElementById('error-message');
+            const countBtns = document.querySelectorAll('.count-btn');
+            const playAllBtn = document.getElementById('play-all');
+            const stopAllBtn = document.getElementById('stop-all');
+            const videoControls = document.getElementById('video-controls');
+
+            function hideError() {
+                errorEl.classList.remove('show');
+                errorEl.textContent = '';
+            }
+
+            function showError(msg) {
+                errorEl.textContent = msg;
+                errorEl.classList.add('show');
+            }
+
+            function isValidYouTubeUrl(url) {
+                return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/)|youtu\.be\/)[\w-]+/.test(url);
+            }
+
+            function extractVideoId(url) {
+                const match = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+                return match ? match[1] : null;
+            }
+
+            function renderGrid(url, count) {
+                const videoId = extractVideoId(url);
+                if (!videoId) {
+                    showError('Could not extract video ID from URL');
+                    return;
+                }
+
+                gridEl.innerHTML = `
+                    <div class="loading-placeholder">
+                        <div class="spinner"></div>
+                        <span>loading streams …</span>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    gridEl.innerHTML = '';
+                    gridEl.className = `video-grid grid-${count}`;
+                    videoIframes = [];
+
+                    for (let i = 0; i < count; i++) {
+                        const container = document.createElement('div');
+                        container.className = 'video-container';
+                        const iframe = document.createElement('iframe');
+                        iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=1&modestbranding=1&enablejsapi=1`;
+                        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                        iframe.allowFullscreen = true;
+                        iframe.id = `vid-${i}`;
+                        container.appendChild(iframe);
+                        gridEl.appendChild(container);
+                        videoIframes.push(iframe);
+                    }
+
+                    videoControls.classList.add('show');
+                    hideError();
+                    gridEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 400);
+            }
+
+            function playAllVideos() {
+                videoIframes.forEach((iframe) => {
+                    try {
+                        iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+                    } catch (_) {}
+                });
+                playAllBtn.style.transform = 'scale(0.95)';
+                setTimeout(() => playAllBtn.style.transform = '', 120);
+            }
+
+            function stopAllVideos() {
+                videoIframes.forEach((iframe) => {
+                    try {
+                        iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+                    } catch (_) {}
+                });
+                stopAllBtn.style.transform = 'scale(0.95)';
+                setTimeout(() => stopAllBtn.style.transform = '', 120);
+            }
+
+            function startPlaying() {
+                const url = urlInput.value.trim();
+                if (!url) {
+                    showError('Please enter a YouTube URL');
+                    return;
+                }
+                if (!isValidYouTubeUrl(url)) {
+                    showError('Please enter a valid YouTube URL');
+                    return;
+                }
+                hideError();
+                renderGrid(url, selectedCount);
+            }
+
+            function init() {
+                countBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        countBtns.forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        selectedCount = parseInt(this.dataset.count, 10);
+                    });
+                });
+
+                startBtn.addEventListener('click', startPlaying);
+                urlInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') startPlaying();
+                });
+                urlInput.addEventListener('input', hideError);
+
+                playAllBtn.addEventListener('click', playAllVideos);
+                stopAllBtn.addEventListener('click', stopAllVideos);
+
+                // default active
+                document.querySelector('.count-btn[data-count="4"]')?.classList.add('active');
+            }
+
+            document.addEventListener('DOMContentLoaded', init);
+        })();
+    </script>
+</body>
+</html>
